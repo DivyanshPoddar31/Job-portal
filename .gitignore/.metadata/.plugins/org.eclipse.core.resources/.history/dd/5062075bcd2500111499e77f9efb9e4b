@@ -1,0 +1,66 @@
+package com.jobportal.config;
+
+import com.jobportal.model.JobPost;
+import com.jobportal.model.User;
+import com.jobportal.repository.ApplicationRepository;
+import com.jobportal.repository.JobPostRepository;
+import com.jobportal.repository.UserRepository;
+import org.springframework.boot.CommandLineRunner;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Component;
+
+@Component
+public class DatabaseSeeder implements CommandLineRunner {
+
+    private final UserRepository userRepository;
+    private final JobPostRepository jobRepository;
+    private final ApplicationRepository applicationRepository;
+    private final PasswordEncoder passwordEncoder;
+
+    public DatabaseSeeder(UserRepository userRepository, JobPostRepository jobRepository, 
+                          ApplicationRepository applicationRepository, PasswordEncoder passwordEncoder) {
+        this.userRepository = userRepository;
+        this.jobRepository = jobRepository;
+        this.applicationRepository = applicationRepository;
+        this.passwordEncoder = passwordEncoder;
+    }
+
+    @Override
+    public void run(String... args) throws Exception {
+        // 1. Wipe the old slate clean (Order matters because of foreign keys!)
+        applicationRepository.deleteAll();
+        jobRepository.deleteAll();
+        userRepository.deleteAll();
+
+        // 2. Create a fresh Founder
+        User founder = new User();
+        founder.setEmail("founder@startup.com");
+        founder.setPassword(passwordEncoder.encode("password123")); // Perfectly hashed!
+        founder.setRole(User.Role.EMPLOYER); // Assuming your enum is User.Role
+        userRepository.save(founder);
+
+        // 3. Create a fresh Seeker
+        User seeker = new User();
+        seeker.setEmail("diya@tech.com");
+        seeker.setPassword(passwordEncoder.encode("password123"));
+        seeker.setRole(User.Role.SEEKER);
+        userRepository.save(seeker);
+
+        // 4. Create some fresh Jobs
+        JobPost job1 = new JobPost();
+        job1.setTitle("Lead Java Developer");
+        job1.setDescription("Looking for a Spring Boot architect.");
+        job1.setLocation("Remote");
+        job1.setSalary(130000.0);
+        jobRepository.save(job1);
+
+        JobPost job2 = new JobPost();
+        job2.setTitle("Security & Network Engineer");
+        job2.setDescription("Protect our infrastructure and manage access controls.");
+        job2.setLocation("New York");
+        job2.setSalary(115000.0);
+        jobRepository.save(job2);
+
+        System.out.println("✅ FRESH DATABASE INJECTED SUCCESSFULLY!");
+    }
+}

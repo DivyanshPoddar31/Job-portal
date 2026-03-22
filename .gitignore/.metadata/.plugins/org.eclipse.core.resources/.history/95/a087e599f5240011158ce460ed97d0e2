@@ -1,0 +1,37 @@
+package com.jobportal.controller;
+
+import com.jobportal.dto.JobPostDto;
+import com.jobportal.service.JobService;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/jobs")
+public class JobController {
+
+    private final JobService jobService;
+
+    // 🔴 THE FIX: Manually explicitly writing the constructor for Spring to inject the service
+    public JobController(JobService jobService) {
+        this.jobService = jobService;
+    }
+
+    // GET request to fetch all jobs
+    @GetMapping
+    public ResponseEntity<List<JobPostDto>> getAllJobs() {
+        return ResponseEntity.ok(jobService.getAllJobs());
+    }
+
+    // POST request to create a new job
+    @PostMapping
+    public ResponseEntity<JobPostDto> createJob(
+            @RequestBody JobPostDto jobDto, 
+            @RequestParam String employerEmail) {
+        
+        JobPostDto createdJob = jobService.createJob(jobDto, employerEmail);
+        return ResponseEntity.status(HttpStatus.CREATED).body(createdJob);
+    }
+}

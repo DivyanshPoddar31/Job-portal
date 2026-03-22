@@ -1,0 +1,81 @@
+package com.jobportal.service;
+
+import com.jobportal.config.JwtUtil;
+import com.jobportal.dto.UserDto;
+import com.jobportal.dto.UserRegistrationDto;
+import com.jobportal.model.Token;
+import com.jobportal.model.User;
+import com.jobportal.repository.TokenRepository;
+import com.jobportal.repository.UserRepository;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class UserService {
+
+    private final UserRepository userRepository;
+    private final TokenRepository tokenRepository; // 🔴 NEW: Bring in the Token Repo
+    private final PasswordEncoder passwordEncoder;
+    private final JwtUtil jwtUtil;
+
+    // Standard Constructor
+    public UserService(UserRepository userRepository, TokenRepository tokenRepository, 
+                       PasswordEncoder passwordEncoder, JwtUtil jwtUtil) {
+        this.userRepository = userRepository;
+        this.tokenRepository = tokenRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.jwtUtil = jwtUtil;
+    }
+
+    // Example of your Register method (Keep your existing one if it's different!)
+ // 🔴 UPDATED: Accept the DTO instead of the User Entity
+    public User registerUser(UserRegistrationDto dto) {
+        // 1. Check if email exists (Using the DTO's email getter)
+        if (userRepository.findByEmail(dto.email()).isPresent()) {
+            throw new RuntimeException("Email is already registered!");
+        }
+
+        // 2. Convert (Map) the DTO into a real User Entity
+        User user = new User();
+        user.setEmail(dto.email());
+        // Hash the password directly from the DTO
+        user.setPassword(passwordEncoder.encode(dto.password())); 
+        
+        // Convert the String role from DTO into the Enum role for the Entity
+        user.setRole(User.Role.valueOf(dto.role().toUpperCase())); 
+
+        // 3. Save the actual Entity to the database
+        return userRepository.save(user);
+    }
+
+    // 🔴 UPDATED: The Login Method
+    @Transactional
+    public String verifyAndLogin(String email, String password) {
+        // 1. Find the user
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("Invalid credentials"));
+
+        // 2. Check the password using BCrypt
+        if (passwordEncoder.matches(password, user.getPassword())) {
+            
+            // 3. Generate the token
+            String jwt = jwtUtil.generateToken(user.getEmail());
+
+            // 4. (Optional but recommended) Delete old tokens so they only have 1 active device
+            tokenRepository.deleteByUserId(user.getId());
+
+            // 5. Save the new token to the database!
+            Token token = new Token();
+            token.setJwtToken(jwt);
+            token.setRevoked(false);
+            token.setUser(user);
+            tokenRepository.save(token);
+
+            // 6. Return the token to React/Postman
+            return jwt;
+        } else {
+            throw new RuntimeException("Invalid credentials");
+        }
+    }
+}

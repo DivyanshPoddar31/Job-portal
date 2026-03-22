@@ -1,0 +1,60 @@
+package com.jobportal.service;
+
+import com.jobportal.dto.JobPostDto;
+import com.jobportal.model.JobPost;
+import com.jobportal.model.User;
+import com.jobportal.repository.JobPostRepository;
+import com.jobportal.repository.UserRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+public class JobService {
+    
+    private final JobPostRepository jobRepository;
+    private final UserRepository userRepository;
+
+    // Helper method to safely convert a database Entity into a DTO
+    private JobPostDto mapToDto(JobPost job) {
+        return new JobPostDto(
+            job.getId(),
+            job.getTitle(),
+            job.getDescription(),
+            job.getLocation(),
+            job.getSalary(),
+            job.getEmployer().getEmail(), 
+            job.getPostedAt()
+        );
+    }
+
+    // Fetch all jobs and convert them to a list of safe DTOs
+    public List<JobPostDto> getAllJobs() {
+        return jobRepository.findAll()
+                .stream()
+                .map(this::mapToDto)
+                .collect(Collectors.toList());
+    }
+
+    // Create a new job post and link it to the employer
+    public JobPostDto createJob(JobPostDto jobDto, String employerEmail) {
+        // 1. Find the user making the request in the database
+        User employer = userRepository.findByEmail(employerEmail)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        // 2. Map the incoming DTO data to a new database Entity
+        JobPost job = new JobPost();
+        job.setTitle(jobDto.title());
+        job.setDescription(jobDto.description());
+        job.setLocation(jobDto.location());
+        job.setSalary(jobDto.salary());
+        job.setEmployer(employer);
+
+        // 3. Save to MySQL and return the mapped DTO
+        JobPost savedJob = jobRepository.save(job);
+        return mapToDto(savedJob);
+    }
+}

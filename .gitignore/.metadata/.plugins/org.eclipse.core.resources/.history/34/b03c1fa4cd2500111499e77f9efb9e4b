@@ -1,0 +1,45 @@
+package com.jobportal.service;
+
+import com.jobportal.dto.UserDto;
+import com.jobportal.dto.UserRegistrationDto;
+import com.jobportal.model.User;
+import com.jobportal.repository.UserRepository;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+
+@Service
+public class UserService {
+
+    private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
+
+    // Standard Java Constructor for dependency injection
+    public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder) {
+        this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
+    }
+
+    public UserDto registerUser(UserRegistrationDto registrationDto) {
+        // 1. Check if the email already exists in the database
+        if (userRepository.findByEmail(registrationDto.email()).isPresent()) {
+            throw new RuntimeException("Email is already registered!");
+        }
+
+        // 2. Create a new User entity
+        User user = new User();
+        user.setEmail(registrationDto.email());
+        
+        // 3. Encrypt the password before saving!
+        String encryptedPassword = passwordEncoder.encode(registrationDto.password());
+        user.setPassword(encryptedPassword);
+        
+        // Convert the string "SEEKER" or "EMPLOYER" into our Java Enum
+        user.setRole(User.Role.valueOf(registrationDto.role().toUpperCase()));
+
+        // 4. Save to database
+        User savedUser = userRepository.save(user);
+
+        // 5. Return the safe DTO (which doesn't include the password)
+        return new UserDto(savedUser.getId(), savedUser.getEmail(), savedUser.getRole().name());
+    }
+}

@@ -1,0 +1,28 @@
+package com.jobportal.controller;
+
+import com.jobportal.dto.UserDto;
+import com.jobportal.dto.UserRegistrationDto;
+import com.jobportal.service.UserService;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping("/api/users")
+public class UserController {
+
+    private final UserService userService;
+
+    // Standard Java Constructor
+    public UserController(UserService userService) {
+        this.userService = userService;
+    }
+
+    // POST request to register a new user
+    // URL: http://localhost:8091/api/users/register (or 9081 if you stuck with that!)
+    @PostMapping("/register")
+    public ResponseEntity<UserDto> registerUser(@RequestBody UserRegistrationDto registrationDto) {
+        UserDto createdUser = userService.registerUser(registrationDto);
+        return ResponseEntity.status(HttpStatus.CREATED).body(createdUser);
+    }
+}
